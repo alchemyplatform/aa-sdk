@@ -60,14 +60,16 @@ Optional env vars (everything falls back to the previous hardcoded keys when uns
 - `TEST_7702_SIGNER_PRIVATE_KEY`: signer for the 7702 sponsored-send case.
 - `TEST_ERC20_PAYMASTER_PRIVATE_KEY`: signer for the ERC-20 paymaster suite (required, as before).
 
-Smoke profile: tests tagged `[smoke]` in their name are a fast subset (account request, capabilities, message and typed-data signing, one sponsored send, one Solana prepare). Run it with:
+Smoke profile: a fast subset lives in dedicated `*.smoke.e2e.test.ts` files (account request, capabilities, message and typed-data signing, one sponsored send, one Solana prepare). These are moved out of the main files, so the full run executes every case exactly once. Select the subset by path:
 
 ```bash
-vitest run --config ../../.vitest/vitest.e2e.config.ts -t "\[smoke\]"
+vitest run --config ../../.vitest/vitest.e2e.config.ts smoke.e2e
 ```
 
-Add `[smoke]` to a test's name to include it. To print the selection without running it, use the `list` subcommand with the same config and filter:
+To print the selection without running it, use the `list` subcommand with the same filter:
 
 ```bash
-vitest list --config ../../.vitest/vitest.e2e.config.ts -t "\[smoke\]"
+vitest list --config ../../.vitest/vitest.e2e.config.ts smoke.e2e
 ```
+
+Shared client setup for the smoke and full files is in `packages/wallet-apis/src/__tests__/e2eHelpers.ts`.

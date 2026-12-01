@@ -1,13 +1,10 @@
-import { vi } from "vitest";
 import {
-  createPublicClient,
   isAddress,
   encodeFunctionData,
   erc20Abi,
   zeroAddress,
   type Address,
   type Hex,
-  type WaitForCallsStatusReturnType,
 } from "viem";
 import type { UserOperation } from "viem/account-abstraction";
 import {
@@ -18,87 +15,21 @@ import {
   signTypedData,
   waitForCallsStatus,
 } from "viem/actions";
-import type { SendCallsParams } from "./actions/sendCalls.js";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia, baseSepolia } from "viem/chains";
 import { createSmartWalletClient } from "./client.js";
-import { apiTransport, publicTransport } from "./__tests__/setup.js";
+import { apiTransport } from "./__tests__/setup.js";
+import {
+  createEvmTestClients,
+  DEFAULT_7702_SIGNER_PRIVATE_KEY,
+  givenTypedData,
+  sendVariants,
+  usingDefaultSigner,
+} from "./__tests__/e2eHelpers.js";
 import { getAction } from "viem/utils";
-import type { SmartWalletClient } from "./types.js";
-
-// We want to test both the "unroll each step" method and the full e2e "sendCalls" method.
-const sendVariants: Array<
-  (
-    client: SmartWalletClient,
-    input: SendCallsParams,
-  ) => Promise<WaitForCallsStatusReturnType>
-> = [
-  // Send calls
-  async (client, input) => {
-    const result = await client.sendCalls(input);
-    expect(result.id).toBeDefined();
-    return client.waitForCallsStatus({ id: result.id });
-  },
-  // Prepare, sign, send calls
-  async (client, input) => {
-    const preparedCalls = await client.prepareCalls(input);
-    const signedCalls = await client.signPreparedCalls(preparedCalls);
-    const result = await client.sendPreparedCalls({
-      ...signedCalls,
-      ...(input.capabilities?.permissions != null
-        ? { capabilities: { permissions: input.capabilities.permissions } }
-        : {}),
-    });
-
-    expect(result.id).toBeDefined();
-
-    return client.waitForCallsStatus({ id: result.id });
-  },
-];
-
-const DEFAULT_SIGNER_PRIVATE_KEY =
-  "0xd7b061ef04d29cf68b3c89356678eccec9988de8d5ed892c19461c4a9d65925d";
-const DEFAULT_7702_SIGNER_PRIVATE_KEY =
-  "0x00d35c6d307b5cddeb70aeed96ee27a551fee58bf1a43858477e6c11f9172ba8";
-
-// The inline snapshots below are counterfactual addresses of the default signer.
-// They can't be derived locally, so they're only asserted when the default key is in use.
-const usingDefaultSigner = !process.env.TEST_SIGNER_PRIVATE_KEY;
 
 describe("Client E2E Tests", () => {
-  const signer = privateKeyToAccount(
-    (process.env.TEST_SIGNER_PRIVATE_KEY as Hex | undefined) ??
-      DEFAULT_SIGNER_PRIVATE_KEY,
-  );
-
-  const client = createSmartWalletClient({
-    transport: apiTransport,
-    chain: arbitrumSepolia,
-    signer,
-  });
-  const publicClient = createPublicClient({
-    chain: arbitrumSepolia,
-    transport: publicTransport,
-  });
-
-  it("should successfully get & caches a counterfactual address [smoke]", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-
-    const account = await client.requestAccount();
-    expect(isAddress(account.address)).toBe(true);
-    if (usingDefaultSigner) {
-      expect(account.address).toMatchInlineSnapshot(
-        `"0x76E765e80FFAC96ac10Aa8908a8267A3B80d606D"`,
-      );
-    }
-
-    const accountAgain = await client.requestAccount();
-    expect(accountAgain).toEqual(account);
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    fetchSpy.mockRestore();
-  });
-
+  const { client, publicClient } = createEvmTestClients();
   it("should successfully request account with different salt", async () => {
     const account = await client.requestAccount({
       id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
@@ -121,95 +52,6 @@ describe("Client E2E Tests", () => {
     });
 
     expect(account.address).not.toEqual(account2.address);
-  });
-
-  it("should successfully get capabilities [smoke]", async () => {
-    const account = await client.requestAccount(); // Ensure account is known
-    const capabilities = await client.getCapabilities({
-      account,
-    });
-    expect(capabilities).toMatchObject({
-      atomic: { status: "supported" },
-      eip7702Auth: { supported: true },
-      gasParamsOverride: { supported: true },
-      nonceOverride: { supported: true },
-      paymaster: { supported: true },
-      permissions: {
-        keyTypes: ["secp256k1"],
-        permissionTypes: [
-          "native-token-transfer",
-          "erc20-token-transfer",
-          "gas-limit",
-          "contract-access",
-          "account-functions",
-          "functions-on-all-contracts",
-          "functions-on-contract",
-          "root",
-        ],
-        signerTypes: ["keys"],
-        supported: true,
-      },
-    });
-
-    // These capabilities are expected after next wallet server release — warn if missing
-    if (!("experimental_dataSuffix" in capabilities)) {
-      console.warn("[capabilities] experimental_dataSuffix not available");
-    }
-    if (!("stateOverride" in capabilities)) {
-      console.warn("[capabilities] stateOverride not available");
-    }
-  });
-
-  it("can correctly sign a message using sma-b account [smoke]", async () => {
-    const account = await client.requestAccount();
-    const message = "hello world";
-    const signature = await client.signMessage({
-      message,
-      account,
-    });
-    const isValid = await publicClient.verifyMessage({
-      address: account.address,
-      message: "hello world",
-      signature,
-    });
-    expect(isValid).toBe(true);
-  });
-
-  it("can correctly sign a message using default 7702 account [smoke]", async () => {
-    const message = "hello world";
-    const signature = await client.signMessage({
-      message,
-    });
-    const isValid = await publicClient.verifyMessage({
-      address: client.account.address,
-      message: "hello world",
-      signature,
-    });
-    expect(isValid).toBe(true);
-  });
-
-  it("can correctly sign typed data using sma-b account [smoke]", async () => {
-    const account = await client.requestAccount();
-    const signature = await client.signTypedData({
-      ...givenTypedData,
-      account,
-    });
-    const isValid = await publicClient.verifyTypedData({
-      ...givenTypedData,
-      signature,
-      address: account.address,
-    });
-    expect(isValid).toBe(true);
-  });
-
-  it("can correctly sign typed data using default 7702 account [smoke]", async () => {
-    const signature = await client.signTypedData(givenTypedData);
-    const isValid = await publicClient.verifyTypedData({
-      ...givenTypedData,
-      signature,
-      address: client.account.address,
-    });
-    expect(isValid).toBe(true);
   });
 
   it("can correctly sign a message with a different account", async () => {
@@ -249,26 +91,6 @@ describe("Client E2E Tests", () => {
     });
     expect(isValid).toBe(true);
   });
-
-  it.each(sendVariants)(
-    "should successfully send a UO with paymaster [smoke]",
-    async (sendVariant) => {
-      const account = await client.requestAccount();
-
-      const result = await sendVariant(client, {
-        calls: [{ to: zeroAddress, value: 0n }],
-        account,
-        capabilities: {
-          paymaster: {
-            policyId: process.env.TEST_PAYMASTER_POLICY_ID!,
-          },
-        },
-      });
-
-      expect(result.status).toBe("success");
-    },
-    60_000,
-  );
 
   it.each(sendVariants)(
     "should successfully drop and replace a UO with repeat calls",
@@ -476,39 +298,6 @@ describe("Client E2E Tests", () => {
       expect(result.status).toBe("success");
     }, 60_000);
   });
-
-  const givenTypedData = {
-    types: {
-      Person: [
-        { name: "name", type: "string" },
-        { name: "wallet", type: "address" },
-      ],
-      Mail: [
-        { name: "from", type: "Person" },
-        { name: "to", type: "Person" },
-        { name: "contents", type: "string" },
-      ],
-    },
-    primaryType: "Mail" as const,
-    domain: {
-      name: "Ether Mail",
-      version: "1",
-      chainId: 1,
-      verifyingContract:
-        "0xbbc68f94D29d52EE8D4994E54d6ED0fEAeb99C2c" as Address,
-    },
-    message: {
-      from: {
-        name: "Alice",
-        wallet: "0xFC24e57486116026740634F629ffC4E5C95A6893",
-      },
-      to: {
-        name: "Bob",
-        wallet: "0xe7a26f006EAA562308C5df235C02BFB9a5849177",
-      },
-      contents: "Hello, Bob!",
-    },
-  } as const;
 
   describe("undelegateAccount", () => {
     it("should prepare, sign, and send an undelegation on base sepolia", async () => {
