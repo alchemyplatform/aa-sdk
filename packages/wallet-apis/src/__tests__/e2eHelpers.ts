@@ -43,7 +43,7 @@ export const sendVariants: Array<
   },
 ];
 
-export function requireEnv(name: string): string {
+export function mustGetEnv(name: string): string {
   const value = process.env[name];
   if (!value) {
     throw new Error(
@@ -55,7 +55,7 @@ export function requireEnv(name: string): string {
 
 export function createEvmTestClients() {
   const signer = privateKeyToAccount(
-    requireEnv("TEST_SIGNER_PRIVATE_KEY") as Hex,
+    mustGetEnv("TEST_SIGNER_PRIVATE_KEY") as Hex,
   );
   const client = createSmartWalletClient({
     transport: apiTransport,

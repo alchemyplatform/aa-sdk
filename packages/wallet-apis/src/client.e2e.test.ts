@@ -21,7 +21,7 @@ import { createSmartWalletClient } from "./client.js";
 import { apiTransport } from "./__tests__/setup.js";
 import {
   createEvmTestClients,
-  requireEnv,
+  mustGetEnv,
   givenTypedData,
   sendVariants,
 } from "./__tests__/e2eHelpers.js";
@@ -121,7 +121,7 @@ describe("Client E2E Tests", () => {
     "should successfully send a UO with paymaster using 7702",
     async (sendVariant) => {
       const _signer = privateKeyToAccount(
-        requireEnv("TEST_7702_SIGNER_PRIVATE_KEY") as Hex,
+        mustGetEnv("TEST_7702_SIGNER_PRIVATE_KEY") as Hex,
       );
 
       const _client = createSmartWalletClient({
@@ -199,7 +199,7 @@ describe("Client E2E Tests", () => {
     const HALF_DOLLAR_USDC = 500_000n; // $0.50 USDC (6 decimals)
 
     const erc20Signer = privateKeyToAccount(
-      requireEnv("TEST_ERC20_PAYMASTER_PRIVATE_KEY") as Hex,
+      mustGetEnv("TEST_ERC20_PAYMASTER_PRIVATE_KEY") as Hex,
     );
     const erc20Client = createSmartWalletClient({
       transport: apiTransport,
