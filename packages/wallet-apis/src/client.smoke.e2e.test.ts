@@ -4,7 +4,6 @@ import {
   createEvmTestClients,
   givenTypedData,
   sendVariants,
-  usingDefaultSigner,
 } from "./__tests__/e2eHelpers.js";
 
 // Fast subset of the e2e suite. Run with: vitest run --config ../../.vitest/vitest.e2e.config.ts smoke.e2e
@@ -16,11 +15,6 @@ describe("Client smoke E2E Tests", () => {
 
     const account = await client.requestAccount();
     expect(isAddress(account.address)).toBe(true);
-    if (usingDefaultSigner) {
-      expect(account.address).toMatchInlineSnapshot(
-        `"0x76E765e80FFAC96ac10Aa8908a8267A3B80d606D"`,
-      );
-    }
 
     const accountAgain = await client.requestAccount();
     expect(accountAgain).toEqual(account);

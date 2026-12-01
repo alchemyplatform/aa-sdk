@@ -43,19 +43,19 @@ export const sendVariants: Array<
   },
 ];
 
-export const DEFAULT_SIGNER_PRIVATE_KEY =
-  "0xd7b061ef04d29cf68b3c89356678eccec9988de8d5ed892c19461c4a9d65925d";
-export const DEFAULT_7702_SIGNER_PRIVATE_KEY =
-  "0x00d35c6d307b5cddeb70aeed96ee27a551fee58bf1a43858477e6c11f9172ba8";
-
-// The inline snapshots below are counterfactual addresses of the default signer.
-// They can't be derived locally, so they're only asserted when the default key is in use.
-export const usingDefaultSigner = !process.env.TEST_SIGNER_PRIVATE_KEY;
+export function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(
+      `${name} must be set to a freshly generated testnet private key (e.g. from \`cast wallet new\`).`,
+    );
+  }
+  return value;
+}
 
 export function createEvmTestClients() {
   const signer = privateKeyToAccount(
-    (process.env.TEST_SIGNER_PRIVATE_KEY as Hex | undefined) ??
-      DEFAULT_SIGNER_PRIVATE_KEY,
+    requireEnv("TEST_SIGNER_PRIVATE_KEY") as Hex,
   );
   const client = createSmartWalletClient({
     transport: apiTransport,

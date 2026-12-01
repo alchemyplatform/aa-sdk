@@ -54,11 +54,13 @@ Run from `packages/wallet-apis`:
 vitest run --config ../../.vitest/vitest.e2e.config.ts
 ```
 
-Optional env vars (everything falls back to the previous hardcoded keys when unset):
+Required env vars (no keys are committed; a missing or empty value fails the run with a message naming the variable):
 
-- `TEST_SIGNER_PRIVATE_KEY`: main signer used by `client.e2e.test.ts`. When set, the inline snapshots of the default signer's counterfactual addresses are skipped (the addresses are still checked to be valid).
+- `TEST_SIGNER_PRIVATE_KEY`: main signer used by `client.e2e.test.ts` and `client.smoke.e2e.test.ts`.
 - `TEST_7702_SIGNER_PRIVATE_KEY`: signer for the 7702 sponsored-send case.
-- `TEST_ERC20_PAYMASTER_PRIVATE_KEY`: signer for the ERC-20 paymaster suite (required, as before).
+- `TEST_ERC20_PAYMASTER_PRIVATE_KEY`: signer for the ERC-20 paymaster suite.
+
+Create each key fresh, for example with `cast wallet new`, and never reuse a known or previously committed key. Keys that were committed in this repo's history must be treated as compromised.
 
 Smoke profile: a fast subset lives in dedicated `*.smoke.e2e.test.ts` files (account request, capabilities, message and typed-data signing, one sponsored send, one Solana prepare). These are moved out of the main files, so the full run executes every case exactly once. Select the subset by path:
 

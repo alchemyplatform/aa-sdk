@@ -21,10 +21,9 @@ import { createSmartWalletClient } from "./client.js";
 import { apiTransport } from "./__tests__/setup.js";
 import {
   createEvmTestClients,
-  DEFAULT_7702_SIGNER_PRIVATE_KEY,
+  requireEnv,
   givenTypedData,
   sendVariants,
-  usingDefaultSigner,
 } from "./__tests__/e2eHelpers.js";
 import { getAction } from "viem/utils";
 
@@ -37,11 +36,6 @@ describe("Client E2E Tests", () => {
     });
 
     expect(isAddress(account.address)).toBe(true);
-    if (usingDefaultSigner) {
-      expect(account.address).toMatchInlineSnapshot(
-        `"0xdfdd407b9569D40BEFa503208753E59cAc9713fA"`,
-      );
-    }
   });
 
   it("should not cache account if different inputs provided", async () => {
@@ -127,8 +121,7 @@ describe("Client E2E Tests", () => {
     "should successfully send a UO with paymaster using 7702",
     async (sendVariant) => {
       const _signer = privateKeyToAccount(
-        (process.env.TEST_7702_SIGNER_PRIVATE_KEY as Hex | undefined) ??
-          DEFAULT_7702_SIGNER_PRIVATE_KEY,
+        requireEnv("TEST_7702_SIGNER_PRIVATE_KEY") as Hex,
       );
 
       const _client = createSmartWalletClient({
