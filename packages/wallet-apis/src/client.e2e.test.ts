@@ -29,6 +29,16 @@ import { getAction } from "viem/utils";
 
 describe("Client E2E Tests", () => {
   const { client, publicClient } = createEvmTestClients();
+  it("should derive the same counterfactual address from a fresh client", async () => {
+    const account = await client.requestAccount();
+
+    const { client: freshClient } = createEvmTestClients();
+    const freshAccount = await freshClient.requestAccount();
+
+    expect(isAddress(freshAccount.address)).toBe(true);
+    expect(freshAccount.address).toBe(account.address);
+  });
+
   it("should successfully request account with different salt", async () => {
     const account = await client.requestAccount({
       id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
