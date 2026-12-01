@@ -22,7 +22,7 @@ import { apiTransport } from "./__tests__/setup.js";
 import {
   createEvmTestClients,
   mustGetEnv,
-  givenTypedData,
+  GIVEN_TYPED_DATA,
   sendVariants,
 } from "./__tests__/e2eHelpers.js";
 import { getAction } from "viem/utils";
@@ -74,12 +74,12 @@ describe("Client E2E Tests", () => {
     });
 
     const signature = await client.signTypedData({
-      ...givenTypedData,
+      ...GIVEN_TYPED_DATA,
       account,
     });
 
     const isValid = await publicClient.verifyTypedData({
-      ...givenTypedData,
+      ...GIVEN_TYPED_DATA,
       signature,
       address: account.address,
     });
@@ -393,12 +393,12 @@ describe("Client E2E Tests", () => {
         signTypedData,
         "signTypedData",
       )({
-        ...givenTypedData,
+        ...GIVEN_TYPED_DATA,
         account,
       });
 
       const isValid = await publicClient.verifyTypedData({
-        ...givenTypedData,
+        ...GIVEN_TYPED_DATA,
         signature,
         address: account.address,
       });

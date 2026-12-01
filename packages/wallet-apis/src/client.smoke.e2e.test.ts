@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { isAddress, zeroAddress } from "viem";
 import {
   createEvmTestClients,
-  givenTypedData,
+  GIVEN_TYPED_DATA,
   sendVariants,
 } from "./__tests__/e2eHelpers.js";
 
@@ -91,11 +91,11 @@ describe("Client smoke E2E Tests", () => {
   it("can correctly sign typed data using sma-b account", async () => {
     const account = await client.requestAccount();
     const signature = await client.signTypedData({
-      ...givenTypedData,
+      ...GIVEN_TYPED_DATA,
       account,
     });
     const isValid = await publicClient.verifyTypedData({
-      ...givenTypedData,
+      ...GIVEN_TYPED_DATA,
       signature,
       address: account.address,
     });
@@ -103,9 +103,9 @@ describe("Client smoke E2E Tests", () => {
   });
 
   it("can correctly sign typed data using default 7702 account", async () => {
-    const signature = await client.signTypedData(givenTypedData);
+    const signature = await client.signTypedData(GIVEN_TYPED_DATA);
     const isValid = await publicClient.verifyTypedData({
-      ...givenTypedData,
+      ...GIVEN_TYPED_DATA,
       signature,
       address: client.account.address,
     });

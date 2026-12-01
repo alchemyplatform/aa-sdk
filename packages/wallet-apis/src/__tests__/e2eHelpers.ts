@@ -69,7 +69,7 @@ export function createEvmTestClients() {
   return { client, publicClient };
 }
 
-export const givenTypedData = {
+export const GIVEN_TYPED_DATA = {
   types: {
     Person: [
       { name: "name", type: "string" },
