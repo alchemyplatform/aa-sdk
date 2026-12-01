@@ -199,7 +199,7 @@ describe("Client E2E Tests", () => {
     const HALF_DOLLAR_USDC = 500_000n; // $0.50 USDC (6 decimals)
 
     const erc20Signer = privateKeyToAccount(
-      process.env.TEST_ERC20_PAYMASTER_PRIVATE_KEY! as Hex,
+      requireEnv("TEST_ERC20_PAYMASTER_PRIVATE_KEY") as Hex,
     );
     const erc20Client = createSmartWalletClient({
       transport: apiTransport,
