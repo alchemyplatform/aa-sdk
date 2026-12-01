@@ -66,4 +66,8 @@ Smoke profile: tests tagged `[smoke]` in their name are a fast subset (account r
 vitest run --config ../../.vitest/vitest.e2e.config.ts -t "\[smoke\]"
 ```
 
-Add `[smoke]` to a test's name to include it. Add `--list` to print the selection without running it.
+Add `[smoke]` to a test's name to include it. To print the selection without running it, use the `list` subcommand with the same config and filter:
+
+```bash
+vitest list --config ../../.vitest/vitest.e2e.config.ts -t "\[smoke\]"
+```
