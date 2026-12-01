@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import {
   createPublicClient,
+  isAddress,
   encodeFunctionData,
   erc20Abi,
   zeroAddress,
@@ -55,9 +56,19 @@ const sendVariants: Array<
   },
 ];
 
+const DEFAULT_SIGNER_PRIVATE_KEY =
+  "0xd7b061ef04d29cf68b3c89356678eccec9988de8d5ed892c19461c4a9d65925d";
+const DEFAULT_7702_SIGNER_PRIVATE_KEY =
+  "0x00d35c6d307b5cddeb70aeed96ee27a551fee58bf1a43858477e6c11f9172ba8";
+
+// The inline snapshots below are counterfactual addresses of the default signer.
+// They can't be derived locally, so they're only asserted when the default key is in use.
+const usingDefaultSigner = !process.env.TEST_SIGNER_PRIVATE_KEY;
+
 describe("Client E2E Tests", () => {
   const signer = privateKeyToAccount(
-    "0xd7b061ef04d29cf68b3c89356678eccec9988de8d5ed892c19461c4a9d65925d",
+    (process.env.TEST_SIGNER_PRIVATE_KEY as Hex | undefined) ??
+      DEFAULT_SIGNER_PRIVATE_KEY,
   );
 
   const client = createSmartWalletClient({
@@ -70,13 +81,16 @@ describe("Client E2E Tests", () => {
     transport: publicTransport,
   });
 
-  it("should successfully get & caches a counterfactual address", async () => {
+  it("should successfully get & caches a counterfactual address [smoke]", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     const account = await client.requestAccount();
-    expect(account.address).toMatchInlineSnapshot(
-      `"0x76E765e80FFAC96ac10Aa8908a8267A3B80d606D"`,
-    );
+    expect(isAddress(account.address)).toBe(true);
+    if (usingDefaultSigner) {
+      expect(account.address).toMatchInlineSnapshot(
+        `"0x76E765e80FFAC96ac10Aa8908a8267A3B80d606D"`,
+      );
+    }
 
     const accountAgain = await client.requestAccount();
     expect(accountAgain).toEqual(account);
@@ -91,9 +105,12 @@ describe("Client E2E Tests", () => {
       creationHint: { salt: "0x1" },
     });
 
-    expect(account.address).toMatchInlineSnapshot(
-      `"0xdfdd407b9569D40BEFa503208753E59cAc9713fA"`,
-    );
+    expect(isAddress(account.address)).toBe(true);
+    if (usingDefaultSigner) {
+      expect(account.address).toMatchInlineSnapshot(
+        `"0xdfdd407b9569D40BEFa503208753E59cAc9713fA"`,
+      );
+    }
   });
 
   it("should not cache account if different inputs provided", async () => {
@@ -106,7 +123,7 @@ describe("Client E2E Tests", () => {
     expect(account.address).not.toEqual(account2.address);
   });
 
-  it("should successfully get capabilities", async () => {
+  it("should successfully get capabilities [smoke]", async () => {
     const account = await client.requestAccount(); // Ensure account is known
     const capabilities = await client.getCapabilities({
       account,
@@ -143,7 +160,7 @@ describe("Client E2E Tests", () => {
     }
   });
 
-  it("can correctly sign a message using sma-b account", async () => {
+  it("can correctly sign a message using sma-b account [smoke]", async () => {
     const account = await client.requestAccount();
     const message = "hello world";
     const signature = await client.signMessage({
@@ -158,7 +175,7 @@ describe("Client E2E Tests", () => {
     expect(isValid).toBe(true);
   });
 
-  it("can correctly sign a message using default 7702 account", async () => {
+  it("can correctly sign a message using default 7702 account [smoke]", async () => {
     const message = "hello world";
     const signature = await client.signMessage({
       message,
@@ -171,7 +188,7 @@ describe("Client E2E Tests", () => {
     expect(isValid).toBe(true);
   });
 
-  it("can correctly sign typed data using sma-b account", async () => {
+  it("can correctly sign typed data using sma-b account [smoke]", async () => {
     const account = await client.requestAccount();
     const signature = await client.signTypedData({
       ...givenTypedData,
@@ -185,7 +202,7 @@ describe("Client E2E Tests", () => {
     expect(isValid).toBe(true);
   });
 
-  it("can correctly sign typed data using default 7702 account", async () => {
+  it("can correctly sign typed data using default 7702 account [smoke]", async () => {
     const signature = await client.signTypedData(givenTypedData);
     const isValid = await publicClient.verifyTypedData({
       ...givenTypedData,
@@ -234,7 +251,7 @@ describe("Client E2E Tests", () => {
   });
 
   it.each(sendVariants)(
-    "should successfully send a UO with paymaster",
+    "should successfully send a UO with paymaster [smoke]",
     async (sendVariant) => {
       const account = await client.requestAccount();
 
@@ -288,7 +305,8 @@ describe("Client E2E Tests", () => {
     "should successfully send a UO with paymaster using 7702",
     async (sendVariant) => {
       const _signer = privateKeyToAccount(
-        "0x00d35c6d307b5cddeb70aeed96ee27a551fee58bf1a43858477e6c11f9172ba8",
+        (process.env.TEST_7702_SIGNER_PRIVATE_KEY as Hex | undefined) ??
+          DEFAULT_7702_SIGNER_PRIVATE_KEY,
       );
 
       const _client = createSmartWalletClient({

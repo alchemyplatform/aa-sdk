@@ -101,7 +101,7 @@ describe("Solana Client E2E Tests", () => {
     expect(finalStatus.receipts).toBeDefined();
   }, 60_000);
 
-  it("prepareCalls returns a solana-transaction-v0 type", async () => {
+  it("prepareCalls returns a solana-transaction-v0 type [smoke]", async () => {
     const prepared = await client.prepareCalls({
       calls: [noopTransferCall(client.solanaAccount)],
     });

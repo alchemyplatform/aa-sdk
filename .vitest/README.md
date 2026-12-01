@@ -45,3 +45,25 @@ pnpm test
 ```
 
 The test infrastructure will automatically start and manage Anvil instances as needed.
+
+## wallet-apis E2E tests
+
+Run from `packages/wallet-apis`:
+
+```bash
+vitest run --config ../../.vitest/vitest.e2e.config.ts
+```
+
+Optional env vars (everything falls back to the previous hardcoded keys when unset):
+
+- `TEST_SIGNER_PRIVATE_KEY`: main signer used by `client.e2e.test.ts`. When set, the inline snapshots of the default signer's counterfactual addresses are skipped (the addresses are still checked to be valid).
+- `TEST_7702_SIGNER_PRIVATE_KEY`: signer for the 7702 sponsored-send case.
+- `TEST_ERC20_PAYMASTER_PRIVATE_KEY`: signer for the ERC-20 paymaster suite (required, as before).
+
+Smoke profile: tests tagged `[smoke]` in their name are a fast subset (account request, capabilities, message and typed-data signing, one sponsored send, one Solana prepare). Run it with:
+
+```bash
+vitest run --config ../../.vitest/vitest.e2e.config.ts -t "\[smoke\]"
+```
+
+Add `[smoke]` to a test's name to include it. Add `--list` to print the selection without running it.
