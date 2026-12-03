@@ -165,3 +165,22 @@ export const elysiumMainnet = defineChain({
   },
   testnet: false,
 });
+
+// ApeChain Blue (Arbitrum Orbit on Arbitrum Sepolia), the testnet that replaces Curtis. viem doesn't ship it.
+export const apechainTestnet = defineChain({
+  id: 3313939,
+  name: "ApeChain Testnet",
+  nativeCurrency: { name: "ApeCoin", symbol: "APE", decimals: 18 },
+  rpcUrls: {
+    default: {
+      http: ["https://apechain-testnet.g.alchemy.com/v2"],
+    },
+  },
+  blockExplorers: {
+    default: {
+      name: "ApeScan",
+      url: "https://blue.apescan.io",
+    },
+  },
+  testnet: true,
+});

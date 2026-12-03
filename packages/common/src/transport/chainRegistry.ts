@@ -11,6 +11,7 @@ export const ALCHEMY_RPC_MAPPING: Record<number, string> = {
 
   // APECHAIN networks
   33139: "https://apechain-mainnet.g.alchemy.com/v2", // apechainMainnet
+  3313939: "https://apechain-testnet.g.alchemy.com/v2", // apechainTestnet
   33111: "https://apechain-curtis.g.alchemy.com/v2", // apechainCurtis
 
   // ARB networks
