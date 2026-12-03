@@ -1,14 +1,12 @@
 import { zeroAddress } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia, mainnet } from "viem/chains";
 import { createSmartWalletClient } from "./client.js";
 import { custom } from "viem";
 import type { AlchemyWalletTransport } from "./transport.js";
 
 describe("param overrides", () => {
-  const signer = privateKeyToAccount(
-    "0xd7b061ef04d29cf68b3c89356678eccec9988de8d5ed892c19461c4a9d65925d",
-  );
+  const signer = privateKeyToAccount(generatePrivateKey());
 
   // Track captured requests for verification
   let capturedRequests: Array<{ method: string; params: any[] }> = [];

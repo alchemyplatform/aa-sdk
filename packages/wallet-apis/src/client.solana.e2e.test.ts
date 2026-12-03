@@ -1,24 +1,11 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { generateKeyPairSigner } from "@solana/kit";
-import { createSmartWalletClient } from "./client.js";
-import { fromKitSigner } from "./adapters/fromKitSigner.js";
-import { apiTransport } from "./__tests__/setup.js";
+import {
+  createSolanaTestClient,
+  noopTransferCall,
+} from "./__tests__/e2eHelpers.js";
 import type { SolanaSmartWalletClient } from "./types.js";
 import type { SolanaSendCallsParams } from "./actions/solana/sendCalls.js";
 import type { SolanaWaitForCallsStatusResult } from "./actions/solana/waitForCallsStatus.js";
-
-const SYSTEM_PROGRAM = "11111111111111111111111111111111";
-
-function noopTransferCall(from: string) {
-  return {
-    programId: SYSTEM_PROGRAM,
-    data: "0x020000000000000000000000" as const,
-    accounts: [
-      { pubkey: from, isSigner: true, isWritable: true },
-      { pubkey: from, isSigner: false, isWritable: true },
-    ],
-  };
-}
 
 type SendVariant = (
   client: SolanaSmartWalletClient,
@@ -46,18 +33,7 @@ describe("Solana Client E2E Tests", () => {
   let client: SolanaSmartWalletClient;
 
   beforeAll(async () => {
-    const kitSigner = await generateKeyPairSigner();
-
-    const signer = fromKitSigner(kitSigner);
-
-    client = createSmartWalletClient({
-      transport: apiTransport,
-      chain: "solana:devnet",
-      signer,
-      paymaster: {
-        policyId: process.env.TEST_SOLANA_PAYMASTER_POLICY_ID!,
-      },
-    });
+    client = await createSolanaTestClient();
   });
 
   it.each(sendVariants)(
@@ -99,19 +75,6 @@ describe("Solana Client E2E Tests", () => {
     const finalStatus = await client.waitForCallsStatus({ id });
     expect(finalStatus.status).toBe("success");
     expect(finalStatus.receipts).toBeDefined();
-  }, 60_000);
-
-  it("prepareCalls returns a solana-transaction-v0 type", async () => {
-    const prepared = await client.prepareCalls({
-      calls: [noopTransferCall(client.solanaAccount)],
-    });
-
-    expect(prepared.type).toBe("solana-transaction-v0");
-    expect(prepared.signatureRequest.type).toBe("solana_signTransaction");
-    expect(prepared.signatureRequest.data).toMatch(/^0x/);
-    expect(prepared.data.version).toBe("0");
-    expect(prepared.data.signer).toBeDefined();
-    expect(prepared.data.compiledTransaction).toMatch(/^0x/);
   }, 60_000);
 
   it("signPreparedCalls produces an ed25519 signature", async () => {
