@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   createPublicClient,
   type Address,
@@ -53,6 +54,29 @@ export function mustGetEnv(name: string): string {
   return value;
 }
 
+// Arbitrary fixed namespace for UUIDv5 derivation.
+const ACCOUNT_ID_NAMESPACE = "6f1b3a52-8d0e-4c7a-9b52-3e1f0a7d4c18";
+
+/**
+ * Derives a deterministic UUIDv5 from a signer address and a label. The server
+ * rejects an account id already registered by a different signer, so ids must
+ * be unique per signer. Re-running with the same signer yields the same id.
+ *
+ * @param {Address} signerAddress The signer the account is requested for
+ * @param {string} label Distinguishes multiple accounts for one signer
+ * @returns {string} A deterministic UUIDv5
+ */
+export function deriveAccountId(signerAddress: Address, label: string): string {
+  const hash = createHash("sha1")
+    .update(Buffer.from(ACCOUNT_ID_NAMESPACE.replaceAll("-", ""), "hex"))
+    .update(`${signerAddress.toLowerCase()}:${label}`)
+    .digest();
+  hash[6] = (hash[6]! & 0x0f) | 0x50;
+  hash[8] = (hash[8]! & 0x3f) | 0x80;
+  const hex = hash.subarray(0, 16).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function createEvmTestClients() {
   const signer = privateKeyToAccount(
     mustGetEnv("TEST_SIGNER_PRIVATE_KEY") as Hex,
@@ -66,7 +90,7 @@ export function createEvmTestClients() {
     chain: arbitrumSepolia,
     transport: publicTransport,
   });
-  return { client, publicClient };
+  return { client, publicClient, signer };
 }
 
 export const GIVEN_TYPED_DATA = {

@@ -23,12 +23,13 @@ import {
   createEvmTestClients,
   mustGetEnv,
   GIVEN_TYPED_DATA,
+  deriveAccountId,
   sendVariants,
 } from "./__tests__/e2eHelpers.js";
 import { getAction } from "viem/utils";
 
 describe("Client E2E Tests", () => {
-  const { client, publicClient } = createEvmTestClients();
+  const { client, publicClient, signer } = createEvmTestClients();
   it("should derive the same counterfactual address from a fresh client", async () => {
     const account = await client.requestAccount();
 
@@ -41,7 +42,7 @@ describe("Client E2E Tests", () => {
 
   it("should successfully request account with different salt", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
+      id: deriveAccountId(signer.address, "salt-0x1"),
       creationHint: { salt: "0x1" },
     });
 
@@ -51,7 +52,7 @@ describe("Client E2E Tests", () => {
   it("should not cache account if different inputs provided", async () => {
     const account = await client.requestAccount();
     const account2 = await client.requestAccount({
-      id: "2a3320b4-6ed2-4833-a488-5188e9bdd9d2",
+      id: deriveAccountId(signer.address, "salt-0x2"),
       creationHint: { salt: "0x2" },
     });
 
@@ -60,7 +61,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign a message with a different account", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
+      id: deriveAccountId(signer.address, "salt-0x1"),
       creationHint: { salt: "0x1" },
     });
 
@@ -79,7 +80,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign typed data with a different account", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
+      id: deriveAccountId(signer.address, "salt-0x1"),
       creationHint: { salt: "0x1" },
     });
 
