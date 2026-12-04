@@ -23,13 +23,12 @@ import {
   createEvmTestClients,
   mustGetEnv,
   GIVEN_TYPED_DATA,
-  deriveAccountId,
   sendVariants,
 } from "./__tests__/e2eHelpers.js";
 import { getAction } from "viem/utils";
 
 describe("Client E2E Tests", () => {
-  const { client, publicClient, signer } = createEvmTestClients();
+  const { client, publicClient } = createEvmTestClients();
   it("should derive the same counterfactual address from a fresh client", async () => {
     const account = await client.requestAccount();
 
@@ -42,8 +41,7 @@ describe("Client E2E Tests", () => {
 
   it("should successfully request account with different salt", async () => {
     const account = await client.requestAccount({
-      id: deriveAccountId(signer.address, "salt-0x1"),
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     expect(isAddress(account.address)).toBe(true);
@@ -52,8 +50,7 @@ describe("Client E2E Tests", () => {
   it("should not cache account if different inputs provided", async () => {
     const account = await client.requestAccount();
     const account2 = await client.requestAccount({
-      id: deriveAccountId(signer.address, "salt-0x2"),
-      creationHint: { salt: "0x2" },
+      creationHint: { salt: "0x2", createAdditional: true },
     });
 
     expect(account.address).not.toEqual(account2.address);
@@ -61,8 +58,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign a message with a different account", async () => {
     const account = await client.requestAccount({
-      id: deriveAccountId(signer.address, "salt-0x1"),
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     const message = "hello world";
@@ -80,8 +76,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign typed data with a different account", async () => {
     const account = await client.requestAccount({
-      id: deriveAccountId(signer.address, "salt-0x1"),
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     const signature = await client.signTypedData({
