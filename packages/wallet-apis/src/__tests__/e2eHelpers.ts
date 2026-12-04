@@ -1,6 +1,8 @@
 import {
   createPublicClient,
   type Address,
+  type PublicClient,
+  zeroAddress,
   type Hex,
   type WaitForCallsStatusReturnType,
 } from "viem";
@@ -67,6 +69,32 @@ export function createEvmTestClients() {
     transport: publicTransport,
   });
   return { client, publicClient };
+}
+
+/**
+ * Makes sure the client's default 7702 account is delegated onchain, so ERC-1271
+ * verification works. A signer that has never sent a 7702 transaction has no
+ * code, and its signatures can't be verified (the server only applies 6492
+ * wrapping to counterfactual accounts, not 7702 ones). No-op once delegated.
+ *
+ * @param {SmartWalletClient} client The client whose default account to delegate
+ * @param {PublicClient} publicClient A public client for the same chain
+ */
+export async function ensureAccountDelegated(
+  client: SmartWalletClient,
+  publicClient: PublicClient,
+) {
+  const code = await publicClient.getCode({ address: client.account.address });
+  if (code?.startsWith("0xef0100")) return;
+
+  const result = await client.sendCalls({
+    calls: [{ to: zeroAddress, value: 0n }],
+    capabilities: {
+      paymaster: { policyId: process.env.TEST_PAYMASTER_POLICY_ID! },
+    },
+  });
+  const status = await client.waitForCallsStatus({ id: result.id });
+  expect(status.status).toBe("success");
 }
 
 export const GIVEN_TYPED_DATA = {
