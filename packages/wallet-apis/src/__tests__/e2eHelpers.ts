@@ -45,12 +45,13 @@ export const sendVariants: Array<
   },
 ];
 
-export function mustGetEnv(name: string): string {
+export function mustGetEnv(
+  name: string,
+  description = "a freshly generated testnet private key (e.g. from `cast wallet new`)",
+): string {
   const value = process.env[name];
   if (!value) {
-    throw new Error(
-      `${name} must be set to a freshly generated testnet private key (e.g. from \`cast wallet new\`).`,
-    );
+    throw new Error(`${name} must be set to ${description}.`);
   }
   return value;
 }
@@ -90,7 +91,12 @@ export async function ensureAccountDelegated(
   const result = await client.sendCalls({
     calls: [{ to: zeroAddress, value: 0n }],
     capabilities: {
-      paymaster: { policyId: process.env.TEST_PAYMASTER_POLICY_ID! },
+      paymaster: {
+        policyId: mustGetEnv(
+          "TEST_PAYMASTER_POLICY_ID",
+          "a paymaster policy id",
+        ),
+      },
     },
   });
   const status = await client.waitForCallsStatus({ id: result.id });

@@ -88,7 +88,7 @@ describe("Client smoke E2E Tests", () => {
       signature,
     });
     expect(isValid).toBe(true);
-  });
+  }, 90_000);
 
   it("can correctly sign typed data using sma-b account", async () => {
     const account = await client.requestAccount();
@@ -113,7 +113,7 @@ describe("Client smoke E2E Tests", () => {
       address: client.account.address,
     });
     expect(isValid).toBe(true);
-  });
+  }, 90_000);
 
   it.each(sendVariants)(
     "should successfully send a UO with paymaster",
