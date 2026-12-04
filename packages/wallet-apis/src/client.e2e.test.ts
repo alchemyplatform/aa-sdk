@@ -41,8 +41,7 @@ describe("Client E2E Tests", () => {
 
   it("should successfully request account with different salt", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     expect(isAddress(account.address)).toBe(true);
@@ -51,8 +50,7 @@ describe("Client E2E Tests", () => {
   it("should not cache account if different inputs provided", async () => {
     const account = await client.requestAccount();
     const account2 = await client.requestAccount({
-      id: "2a3320b4-6ed2-4833-a488-5188e9bdd9d2",
-      creationHint: { salt: "0x2" },
+      creationHint: { salt: "0x2", createAdditional: true },
     });
 
     expect(account.address).not.toEqual(account2.address);
@@ -60,8 +58,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign a message with a different account", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     const message = "hello world";
@@ -79,8 +76,7 @@ describe("Client E2E Tests", () => {
 
   it("can correctly sign typed data with a different account", async () => {
     const account = await client.requestAccount({
-      id: "26b375e3-c94a-4e98-b6b7-5a97121aa583",
-      creationHint: { salt: "0x1" },
+      creationHint: { salt: "0x1", createAdditional: true },
     });
 
     const signature = await client.signTypedData({
